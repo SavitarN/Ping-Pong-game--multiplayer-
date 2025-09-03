@@ -1,9 +1,21 @@
 import React, { ReactNode } from 'react';
 import { View, StyleSheet } from 'react-native';
 
-const Board: React.FC = () => {
+type Props = {
+  dimension: { screenWidth: number; screenHeight: number };
+};
+
+const Board: React.FC<Props> = ({ dimension }) => {
   return (
-    <View style={styles.board}>
+    <View
+      style={[
+        styles.board,
+        {
+          width: dimension.screenWidth * 0.8,
+          height: dimension.screenHeight * 0.75,
+        },
+      ]}
+    >
       <View style={styles.net} />
     </View>
   );
@@ -11,8 +23,6 @@ const Board: React.FC = () => {
 
 const styles = StyleSheet.create({
   board: {
-    width: '80%',
-    height: '60%',
     backgroundColor: '#1E3A8A',
     borderColor: '#FFFFFF',
     borderWidth: 4,

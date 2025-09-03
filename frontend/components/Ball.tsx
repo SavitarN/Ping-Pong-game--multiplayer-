@@ -1,8 +1,22 @@
 import React from 'react';
 import { View, StyleSheet } from 'react-native';
 
-const Ball: React.FC = () => {
-  return <View style={styles.ball} />;
+type Props = {
+  gamePosition: { x: number; y: number };
+};
+
+const Ball: React.FC<Props> = ({ gamePosition }) => {
+  return (
+    <View
+      style={[
+        styles.ball,
+        {
+          left: gamePosition.x - 10,
+          top: gamePosition.y - 10,
+        },
+      ]}
+    />
+  );
 };
 
 const styles = StyleSheet.create({
@@ -12,10 +26,10 @@ const styles = StyleSheet.create({
     height: 20,
     borderRadius: 10,
     backgroundColor: 'white',
-    top: '50%',
-    left: '50%',
-    marginTop: -10,
-    marginLeft: -10,
+    // top: '50%',
+    // left: '50%',
+    // marginTop: -10,
+    // marginLeft: -10,
   },
 });
 
