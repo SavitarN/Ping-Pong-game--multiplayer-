@@ -40,6 +40,7 @@ const GameJoinScreen: React.FC = () => {
     }
     setModalVisible(false);
     setRoomId('');
+    navigation.navigate('Lobby', { roomId, username });
   };
 
   useEffect(() => {

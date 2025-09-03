@@ -2,20 +2,16 @@ import React, { useEffect, useState } from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { StackScreenProps } from '@react-navigation/stack';
 import { RootStackParamList } from '../App';
-//  socket.ts exporting io instance
 import { socket } from '../socket';
+
 type Props = StackScreenProps<RootStackParamList, 'Lobby'>;
 
 const LobbyScreen: React.FC<Props> = ({ route, navigation }) => {
   const { roomId, username } = route.params;
-  console.log(roomId);
-  console.log(username);
   const [users, setUsers] = useState<string[]>([username]);
   const [ready, setReady] = useState(true);
 
-  // Listen for other players joining
   useEffect(() => {
-    // When a new user joins
     socket.on('userJoined', (newUser: string) => {
       setUsers(prev => {
         if (!prev.includes(newUser)) return [...prev, newUser];
@@ -23,7 +19,6 @@ const LobbyScreen: React.FC<Props> = ({ route, navigation }) => {
       });
     });
 
-    // Optionall server can tell when both are ready
     socket.on('bothReady', () => {
       setReady(true);
     });
@@ -36,34 +31,60 @@ const LobbyScreen: React.FC<Props> = ({ route, navigation }) => {
 
   const handlePlay = () => {
     if (users.length === 2) {
-      // Notify server that this player is ready
       socket.emit('playerReady', { roomId, username });
-
-      // Navigate to PlayingScreen with current users
       navigation.navigate('Playing', { roomId, users });
     }
   };
 
   return (
     <View style={styles.container}>
-      <View>
-        <Text style={styles.title}>Room ID : {roomId}</Text>
-        <Text style={styles.title}>User : {username}</Text>
+      {/* Header */}
+      <View style={styles.header}>
+        <Text style={styles.title}> Ping Pong Game</Text>
+        <View style={styles.roomCard}>
+          <Text style={styles.roomLabel}>Room ID</Text>
+          <Text style={styles.roomId}>{roomId}</Text>
+        </View>
       </View>
 
-      <View style={styles.userContainer}>
-        <Text style={styles.user}>Player 1: {users[0]}</Text>
-        <Text style={styles.user}>
-          Player 2: {users[1] ? users[1] : 'Waiting for player...'}
-        </Text>
+      {/* Players */}
+      <View style={styles.playersSection}>
+        <Text style={styles.sectionTitle}>Players</Text>
+
+        <View style={styles.playerCard}>
+          <Text style={styles.playerNumber}>Player 1</Text>
+          <Text style={styles.playerName}>{users[0]}</Text>
+          <View style={styles.readyBadge}>
+            <Text style={styles.readyText}>Ready</Text>
+          </View>
+        </View>
+
+        <Text style={styles.vs}>VS</Text>
+
+        <View style={styles.playerCard}>
+          <Text style={styles.playerNumber}>Player 2</Text>
+          {users[1] ? (
+            <>
+              <Text style={styles.playerName}>{users[1]}</Text>
+              <View style={styles.readyBadge}>
+                <Text style={styles.readyText}>Ready</Text>
+              </View>
+            </>
+          ) : (
+            <Text style={styles.waitingText}>Waiting for player...</Text>
+          )}
+        </View>
       </View>
 
+      {/* Play Button */}
       <Pressable
-        style={[styles.btn, users.length < 2 && styles.disabled]}
+        style={[styles.playButton, users.length < 2 && styles.disabledButton]}
         onPress={handlePlay}
         disabled={users.length < 2}
       >
-        <Text style={styles.btnText}>Play</Text>
+        <Text style={styles.playButtonText}>
+          {users.length < 2 ? 'Waiting...' : 'Start Game'}
+        </Text>
       </Pressable>
     </View>
   );
@@ -72,45 +93,107 @@ const LobbyScreen: React.FC<Props> = ({ route, navigation }) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    backgroundColor: '#1a1a2e',
     padding: 20,
-    backgroundColor: '#1E3A8A',
+    justifyContent: 'space-between',
+  },
+  header: {
+    alignItems: 'center',
+    marginTop: 60,
   },
   title: {
-    fontSize: 24,
-    fontWeight: '600',
+    fontSize: 30,
+    fontWeight: 'bold',
+    color: '#ffffff',
     marginBottom: 30,
-    color: 'yellow',
   },
-  userContainer: {
-    marginBottom: 40,
-    alignItems: 'center',
+  roomCard: {
+    backgroundColor: '#16213e',
+    padding: 20,
+    borderRadius: 15,
     borderWidth: 1,
-    borderColor: 'yellow',
-    borderRadius: 30,
-    padding: 30,
+    borderColor: '#0f3460',
+  },
+  roomLabel: {
+    fontSize: 14,
+    color: '#a0a0a0',
+    textAlign: 'center',
+  },
+  roomId: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: '#ffd700',
+    textAlign: 'center',
+    marginTop: 5,
+  },
+  playersSection: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  sectionTitle: {
+    fontSize: 22,
+    fontWeight: 'bold',
+    color: '#ffffff',
+    marginBottom: 30,
+  },
+  playerCard: {
+    backgroundColor: '#16213e',
+    padding: 25,
+    borderRadius: 15,
     width: '100%',
-  },
-  user: {
-    fontSize: 20,
+    alignItems: 'center',
     marginVertical: 10,
-    color: 'yellow',
+    borderWidth: 1,
+    borderColor: '#0f3460',
   },
-  btn: {
-    backgroundColor: '#2563eb',
-    paddingVertical: 15,
-    paddingHorizontal: 40,
-    borderRadius: 10,
-  },
-  disabled: {
-    backgroundColor: '#555',
-  },
-  btnText: {
-    color: '#fff',
-    fontWeight: '600',
+  playerNumber: {
     fontSize: 16,
+    color: '#a0a0a0',
+    marginBottom: 10,
+  },
+  playerName: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#ffffff',
+    marginBottom: 10,
+  },
+  readyBadge: {
+    backgroundColor: '#27ae60',
+    paddingHorizontal: 15,
+    paddingVertical: 5,
+    borderRadius: 20,
+  },
+  readyText: {
+    color: '#ffffff',
+    fontSize: 12,
+    fontWeight: 'bold',
+  },
+  vs: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#ffd700',
+    marginVertical: 15,
+  },
+  waitingText: {
+    fontSize: 16,
+    color: '#a0a0a0',
+    fontStyle: 'italic',
+  },
+  playButton: {
+    backgroundColor: '#e74c3c',
+    padding: 18,
+    borderRadius: 15,
+    alignItems: 'center',
+    marginBottom: 40,
+  },
+  disabledButton: {
+    backgroundColor: '#555555',
+  },
+  playButtonText: {
+    color: '#ffffff',
+    fontSize: 18,
+    fontWeight: 'bold',
   },
 });
-
 export default LobbyScreen;

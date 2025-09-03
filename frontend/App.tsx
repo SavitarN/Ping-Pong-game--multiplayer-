@@ -18,14 +18,22 @@ const Stack = createStackNavigator<RootStackParamList>();
 function App() {
   return (
     <NavigationContainer>
-      <Stack.Navigator initialRouteName="Playing">
+      <Stack.Navigator initialRouteName="GameJoin">
         <Stack.Screen
           name="GameJoin"
           component={GameJoinScreen}
           options={{ headerShown: false }}
         />
-        <Stack.Screen name="Lobby" component={LobbyScreen} />
-        <Stack.Screen name="Playing" component={PlayingScreen} />
+        <Stack.Screen
+          name="Lobby"
+          component={LobbyScreen}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name="Playing"
+          component={PlayingScreen}
+          options={{ headerShown: false }}
+        />
       </Stack.Navigator>
     </NavigationContainer>
   );

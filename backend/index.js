@@ -1,9 +1,11 @@
-const express = require("express");
+import express from "express";
+import http from "http";
+// const express = require("express");
+import { initConnection } from "./src/socket/index.js";
+// require("dotenv").config();
 
-require("dotenv").config();
-
-const http = require("http");
-const { initConnection } = require("./src/socket");
+// const http = require("http");
+// const { initConnection } = require("./src/socket");
 
 const app = express();
 

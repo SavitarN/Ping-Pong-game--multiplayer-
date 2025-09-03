@@ -1,7 +1,21 @@
 // SOCKET CONFIG
+// export {
+//   createGame,
+//   updateGame,
+//   getGameState,
+//   updatePaddlePosition,
+//   updateGameConfig,
+// };
 
 import { Server } from "socket.io";
 
+import {
+  createGame,
+  updateGame,
+  getGameState,
+  updatePaddlePosition,
+  updateGameConfig,
+} from "../game/GameEngine.js";
 let io;
 const rooms = {};
 const roomGames = {};
