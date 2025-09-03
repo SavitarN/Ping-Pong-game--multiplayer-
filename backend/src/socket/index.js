@@ -35,10 +35,33 @@ export const initConnection = (server) => {
       // Notify both players
       io.to(roomId).emit("roomUpdated", { roomId, users });
     });
+
+    //get screen dimensions
+    socket.on("screenDimensions", ({ roomId, width, height }) => {
+      const game = roomGames[roomId];
+      if (!game) return;
+      updateGameConfig(width, height, game);
+      console.log(`Room ${roomId}: screen updated to ${width}x${height}`);
+    });
+
+    socket.on("movePaddle", ({ roomId, player, x, y }) => {
+      const game = roomGames[roomId];
+      if (!game) return;
+      updatePaddlePosition(game, player, x, y);
+    });
+
     socket.on("disconnect", () => {
       console.log("User Disconnected:", socket.id);
     });
   });
+
+  setInterval(() => {
+    for (const roomId in roomGames) {
+      const game = roomGames[roomId];
+      updateGame(game);
+      io.to(roomId).emit("gameState", getGameState(game));
+    }
+  }, 1000 / 60);
 
   return io;
 };
