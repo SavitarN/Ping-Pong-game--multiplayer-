@@ -3,6 +3,9 @@
 import { Server } from "socket.io";
 
 let io;
+const rooms = {};
+const roomGames = {};
+
 export const initConnection = (server) => {
   io = new Server(server, {
     cors: {
@@ -18,6 +21,8 @@ export const initConnection = (server) => {
       const user = { id: socket.id, username };
       createRoom(roomId, user);
       socket.join(roomId);
+
+      if (!roomGames[roomId]) roomGames[roomId] = createGame();
       socket.emit("roomCreated", { roomId, users: getRoomUsers(roomId) });
     });
 
@@ -31,6 +36,8 @@ export const initConnection = (server) => {
         return;
       }
       socket.join(roomId);
+
+      if (!roomGames[roomId]) roomGames[roomId] = createGame();
 
       // Notify both players
       io.to(roomId).emit("roomUpdated", { roomId, users });
@@ -52,6 +59,7 @@ export const initConnection = (server) => {
 
     socket.on("disconnect", () => {
       console.log("User Disconnected:", socket.id);
+      leaveRoom(socket.id);
     });
   });
 
@@ -73,15 +81,13 @@ export const getIO = () => {
   return io;
 };
 
-const rooms = {};
-
 console.log(rooms);
+
 export const createRoom = (roomId, user) => {
   if (!rooms[roomId]) rooms[roomId] = [];
 
   rooms[roomId].push(user);
   return rooms[roomId];
-  socket;
 };
 
 export const joinRoom = (roomId, user) => {
