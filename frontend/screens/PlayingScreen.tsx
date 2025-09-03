@@ -1,17 +1,62 @@
-import React from 'react';
-import { View, StyleSheet } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { View, StyleSheet, Dimensions } from 'react-native';
 import Board from '../components/Board';
 import Paddle from '../components/Paddle';
 import Ball from '../components/Ball';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { socket } from '../socket';
+
+interface GameState {
+  ball: { x: number; y: number };
+  paddles: Array<{ x: number; y: number }>;
+}
+
+const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
 
 const PlayingScreen: React.FC = () => {
+  const [gameState, setGameState] = useState<GameState>({
+    ball: { x: screenWidth / 2, y: screenHeight / 2 },
+    paddles: [
+      { x: screenWidth / 2, y: screenHeight * 0.1875 },
+      { x: screenWidth / 2, y: screenHeight * 0.8125 },
+    ],
+  });
+
+  useEffect(() => {
+    socket.emit('screenDimensions', {
+      width: screenWidth,
+      height: screenHeight,
+    });
+
+    socket.on('gameState', (state: GameState) => {
+      setGameState(state);
+    });
+
+    return () => {
+      socket.off('gameState');
+    };
+  }, []);
+
+  const handlePaddleMove = (translationX: number) => {
+    // const newX = gameState.paddles[1].x + translationX;
+    const newX = gameState.paddles[1].x;
+    socket.emit('movePaddle', {
+      player: 2,
+      x: newX,
+      y: gameState.paddles[1].y,
+    });
+  };
+
   return (
     <GestureHandlerRootView style={styles.container}>
-      <Board />
-      <Paddle position="top" />
-      <Paddle position="bottom" />
-      <Ball />
+      <Board dimension={{ screenWidth, screenHeight }} />
+      <Ball gamePosition={gameState.ball} />
+      <Paddle position="top" gamePosition={gameState.paddles[0]} />
+      <Paddle
+        position="bottom"
+        gamePosition={gameState.paddles[1]}
+        onMove={handlePaddleMove}
+      />
     </GestureHandlerRootView>
   );
 };

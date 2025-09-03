@@ -12,15 +12,21 @@ import {
 
 type Props = {
   position: 'top' | 'bottom';
+  gamePosition: { x: number; y: number };
   onMove?: (x: number) => void;
 };
 
-const Paddle: React.FC<Props> = ({ position, onMove }) => {
+const PADDLE_WIDTH = 100;
+const PADDLE_HEIGHT = 130;
+
+const Paddle: React.FC<Props> = ({ position, gamePosition, onMove }) => {
   const paddleX = useSharedValue(0);
+  const paddleY = useSharedValue(0);
 
   const panGesture = Gesture.Pan()
     .onUpdate(event => {
       paddleX.value = event.translationX;
+      paddleY.value = event.translationY;
       if (onMove) onMove(event.translationX); // send coords to socket
     })
     .enabled(position === 'bottom'); // only bottom paddle draggable
@@ -28,7 +34,8 @@ const Paddle: React.FC<Props> = ({ position, onMove }) => {
   const animatedStyle = useAnimatedStyle(() => ({
     transform: [
       { translateX: withSpring(paddleX.value) },
-      { rotate: position === 'bottom' ? '-10deg' : '170deg' },
+      { translateY: withSpring(paddleY.value) },
+      { rotate: position === 'bottom' ? '0deg' : '180deg' },
     ],
   }));
 
@@ -37,8 +44,11 @@ const Paddle: React.FC<Props> = ({ position, onMove }) => {
       <Animated.View
         style={[
           styles.paddle,
-          position === 'top' ? { top: 10 } : { bottom: 10 },
           animatedStyle,
+          {
+            left: gamePosition.x - PADDLE_WIDTH / 2,
+            top: gamePosition.y - PADDLE_HEIGHT / 2,
+          },
         ]}
       >
         <Image source={require('../assets/batImg.png')} style={styles.image} />
@@ -52,8 +62,6 @@ const styles = StyleSheet.create({
     position: 'absolute',
     width: 100,
     height: 130,
-    left: '50%',
-    marginLeft: -50,
   },
   image: {
     width: '100%',
