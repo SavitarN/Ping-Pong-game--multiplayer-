@@ -44,18 +44,19 @@ const Paddle: React.FC<Props> = ({ position, gamePosition, onMove }) => {
         -SCREEN_WIDTH/2,
         SCREEN_WIDTH/2
       );
-      paddleY.value = event.translationY;
       if (position === 'bottom') {
+        // max and min boundery for screen and for player 1
         paddleY.value = clamp(
           event.translationY,
           BOARD_CENTER_Y - gamePosition.y + 20,
-          BOARD_BOTTOM - gamePosition.y - PADDLE_HEIGHT / 2
+          PADDLE_HEIGHT / 2  + 50
         );
       } else {
+        // max and min boundery for screen and for player 1
         paddleY.value = clamp(
           event.translationY,
-          BOARD_TOP - gamePosition.y + PADDLE_HEIGHT / 2,
-          BOARD_CENTER_Y - gamePosition.y - 20 
+          -BOARD_CENTER_Y +gamePosition.y + 150,
+           (PADDLE_HEIGHT / 2 + 200),
         );
       }
       
@@ -67,7 +68,7 @@ const Paddle: React.FC<Props> = ({ position, gamePosition, onMove }) => {
     transform: [
       { translateX: paddleX.value },
       { translateY: paddleY.value },
-      { rotate: position === 'bottom' ? '0deg' : '180deg' },
+      { rotate: position === 'bottom' ? '-50deg' : '180deg' },
     ],
   }));
   
