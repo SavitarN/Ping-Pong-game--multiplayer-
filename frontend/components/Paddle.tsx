@@ -1,8 +1,10 @@
-import { StyleSheet, Image } from 'react-native';
+import { StyleSheet, Image, Dimensions } from 'react-native';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
   withSpring,
+  runOnJS,
+  clamp,
 } from 'react-native-reanimated';
 import {
   Gesture,
@@ -18,27 +20,57 @@ type Props = {
 
 const PADDLE_WIDTH = 100;
 const PADDLE_HEIGHT = 130;
+const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
+
+// Board SIZE
+const BOARD_WIDTH = SCREEN_WIDTH * 0.8;
+const BOARD_HEIGHT = SCREEN_HEIGHT * 0.75;
+
+
+const BOARD_LEFT = (SCREEN_WIDTH - BOARD_WIDTH) / 2;
+const BOARD_RIGHT = BOARD_LEFT + BOARD_WIDTH;
+const BOARD_TOP = (SCREEN_HEIGHT - BOARD_HEIGHT) / 2;
+const BOARD_BOTTOM = BOARD_TOP + BOARD_HEIGHT;
+const BOARD_CENTER_Y = BOARD_TOP + BOARD_HEIGHT / 2;
 
 const Paddle: React.FC<Props> = ({ position, gamePosition, onMove }) => {
   const paddleX = useSharedValue(0);
   const paddleY = useSharedValue(0);
-
+  
   const panGesture = Gesture.Pan()
     .onUpdate(event => {
-      paddleX.value = event.translationX;
+        paddleX.value = clamp(
+        event.translationX,
+        -SCREEN_WIDTH/2,
+        SCREEN_WIDTH/2
+      );
       paddleY.value = event.translationY;
-      if (onMove) onMove(event.translationX); // send coords to socket
+      if (position === 'bottom') {
+        paddleY.value = clamp(
+          event.translationY,
+          BOARD_CENTER_Y - gamePosition.y + 20,
+          BOARD_BOTTOM - gamePosition.y - PADDLE_HEIGHT / 2
+        );
+      } else {
+        paddleY.value = clamp(
+          event.translationY,
+          BOARD_TOP - gamePosition.y + PADDLE_HEIGHT / 2,
+          BOARD_CENTER_Y - gamePosition.y - 20 
+        );
+      }
+      
+      if (onMove) runOnJS(onMove)(paddleX.value); // send coords to socket
     })
-    .enabled(position === 'bottom'); // only bottom paddle draggable
-
+    .enabled(true); // only bottom paddle draggable
+    
   const animatedStyle = useAnimatedStyle(() => ({
     transform: [
-      { translateX: withSpring(paddleX.value) },
-      { translateY: withSpring(paddleY.value) },
+      { translateX: paddleX.value },
+      { translateY: paddleY.value },
       { rotate: position === 'bottom' ? '0deg' : '180deg' },
     ],
   }));
-
+  
   return (
     <GestureDetector gesture={panGesture}>
       <Animated.View
