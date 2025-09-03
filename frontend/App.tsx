@@ -1,47 +1,34 @@
-/**
- * Sample React Native App
- * https://github.com/facebook/react-native
- *
- * @format
- */
-
-import { NewAppScreen } from '@react-native/new-app-screen';
-import { StatusBar, StyleSheet, useColorScheme, View } from 'react-native';
 import {
-  SafeAreaProvider,
-  useSafeAreaInsets,
-} from 'react-native-safe-area-context';
-import LayoutScreen from './screens/LayoutScreen';
+  GestureDetector,
+  GestureHandlerRootView,
+} from 'react-native-gesture-handler';
 
+import { NavigationContainer } from '@react-navigation/native';
+import { createStackNavigator } from '@react-navigation/stack';
+import GameJoinScreen from './screens/GameJoinScreen';
+import PlayingScreen from './screens/PlayingScreen';
+import LobbyScreen from './screens/LobbyScreen';
+export type RootStackParamList = {
+  GameJoin: undefined;
+  Lobby: { roomId: string; username: string };
+  Playing: { roomId: string; users: string[] };
+};
+
+const Stack = createStackNavigator<RootStackParamList>();
 function App() {
-  const isDarkMode = useColorScheme() === 'dark';
-
   return (
-    <SafeAreaProvider>
-      <StatusBar barStyle={isDarkMode ? 'light-content' : 'dark-content'} />
-      <AppContent />
-    </SafeAreaProvider>
+    <NavigationContainer>
+      <Stack.Navigator initialRouteName="Playing">
+        <Stack.Screen
+          name="GameJoin"
+          component={GameJoinScreen}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen name="Lobby" component={LobbyScreen} />
+        <Stack.Screen name="Playing" component={PlayingScreen} />
+      </Stack.Navigator>
+    </NavigationContainer>
   );
 }
-
-function AppContent() {
-  const safeAreaInsets = useSafeAreaInsets();
-
-  return (
-    <View style={styles.container}>
-      {/* <NewAppScreen
-        templateFileName="App.tsx"
-        safeAreaInsets={safeAreaInsets}
-      /> */}
-      <LayoutScreen/>
-    </View>
-  );
-}
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-});
 
 export default App;
