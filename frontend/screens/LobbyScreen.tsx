@@ -3,17 +3,21 @@ import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { StackScreenProps } from '@react-navigation/stack';
 import { RootStackParamList } from '../App';
 import { socket } from '../socket';
+import { useAppContext } from '../context/AppContext';
 
 type Props = StackScreenProps<RootStackParamList, 'Lobby'>;
 
 const LobbyScreen: React.FC<Props> = ({ route, navigation }) => {
   const { roomId, username } = route.params;
+
   const [users, setUsers] = useState<string[]>([]);
+
+  // context
+  const { setUsername, setUserRoomId, userRoomId } = useAppContext();
 
   const [readyPlayers, setReadyPlayers] = useState<string[]>([]);
 
-  console.log(users);
-
+  console.log('room id', userRoomId);
   const handlePlay = () => {
     if (users.length === 2) {
       socket.emit('playerReady', { roomId, username });
@@ -32,6 +36,8 @@ const LobbyScreen: React.FC<Props> = ({ route, navigation }) => {
   };
 
   useEffect(() => {
+    setUsername(username);
+    setUserRoomId(roomId);
     socket.emit('joinRoom', { roomId, username });
     socket.on('roomCreated', ({ users }) => {
       setUsers(users.map(u => u.username));
@@ -54,7 +60,7 @@ const LobbyScreen: React.FC<Props> = ({ route, navigation }) => {
       socket.off('readyUpdate');
       socket.off('bothReady');
     };
-  }, [roomId, username, navigation]);
+  }, [roomId, username, navigation, setUsername, setUserRoomId]);
 
   return (
     <View style={styles.container}>

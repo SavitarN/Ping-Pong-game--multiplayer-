@@ -3,8 +3,8 @@ import React, { createContext, useContext, useState, ReactNode } from 'react';
 type AppContextType = {
   username: string;
   setUsername: (name: string) => void;
-  roomId: string;
-  setRoomId: (id: string) => void;
+  userRoomId: string;
+  setUserRoomId: (id: string) => void;
 };
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -13,10 +13,12 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({
   children,
 }) => {
   const [username, setUsername] = useState('');
-  const [roomId, setRoomId] = useState('');
+  const [userRoomId, setUserRoomId] = useState('');
 
   return (
-    <AppContext.Provider value={{ username, setUsername, roomId, setRoomId }}>
+    <AppContext.Provider
+      value={{ username, setUsername, userRoomId, setUserRoomId }}
+    >
       {children}
     </AppContext.Provider>
   );
