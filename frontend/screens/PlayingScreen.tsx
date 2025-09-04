@@ -5,6 +5,7 @@ import Paddle from '../components/Paddle';
 import Ball from '../components/Ball';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { socket } from '../socket';
+import { useAppContext } from '../context/AppContext';
 
 interface GameState {
   ball: { x: number; y: number };
@@ -15,6 +16,7 @@ interface GameState {
 const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
 
 const PlayingScreen: React.FC = () => {
+  const {userRoomId} = useAppContext();
   const [gameState, setGameState] = useState<GameState>({
     ball: { x: screenWidth / 2, y: screenHeight / 2 },
     paddles: [
@@ -24,7 +26,9 @@ const PlayingScreen: React.FC = () => {
   });
 
   useEffect(() => {
+    if (!userRoomId) return;
     socket.emit('screenDimensions', {
+      roomId: userRoomId,
       width: screenWidth,
       height: screenHeight,
     });
@@ -39,7 +43,10 @@ const PlayingScreen: React.FC = () => {
   }, []);
 
   const handlePaddleMove = (x: number, y: number) => {
+    if(!userRoomId) return;
+
     socket.emit('movePaddle', {
+      roomId: userRoomId,
       player: 2,
       x: x,
       y: y,
