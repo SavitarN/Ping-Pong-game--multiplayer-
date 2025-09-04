@@ -16,3 +16,9 @@ server.listen(8000, () => {
   initConnection(server);
   console.log(`\Server Running ON port 8000 `);
 });
+
+// const PORT = 8000;
+// server.listen(PORT, "0.0.0.0", () => {
+//     initConnection(server);
+//   console.log(`Server running on http://0.0.0.0:${PORT}`);
+// });
