@@ -1,77 +1,74 @@
-import { StyleSheet, Image, Dimensions } from 'react-native';
+import React from 'react';
+import { StyleSheet, Image } from 'react-native';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
-  withSpring,
+  withTiming,
   runOnJS,
-  clamp,
 } from 'react-native-reanimated';
-import {
-  Gesture,
-  GestureDetector,
-  GestureHandlerRootView,
-} from 'react-native-gesture-handler';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 
 type Props = {
   position: 'top' | 'bottom';
   gamePosition: { x: number; y: number };
-  onMove?: (x: number) => void;
+  onMove?: (x: number, y: number) => void;
+  dimension: { screenWidth: number; screenHeight: number };
 };
 
 const PADDLE_WIDTH = 100;
 const PADDLE_HEIGHT = 130;
-const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 
-// Board SIZE
-const BOARD_WIDTH = SCREEN_WIDTH * 0.8;
-const BOARD_HEIGHT = SCREEN_HEIGHT * 0.75;
+const Paddle: React.FC<Props> = ({
+  position,
+  gamePosition,
+  onMove,
+  dimension,
+}) => {
+  const { screenWidth, screenHeight } = dimension;
+  const isDragging = useSharedValue(false);
 
+  // starting position when dragging begins
+  const startX = useSharedValue(gamePosition.x);
+  const startY = useSharedValue(gamePosition.y);
 
-const BOARD_LEFT = (SCREEN_WIDTH - BOARD_WIDTH) / 2;
-const BOARD_RIGHT = BOARD_LEFT + BOARD_WIDTH;
-const BOARD_TOP = (SCREEN_HEIGHT - BOARD_HEIGHT) / 2;
-const BOARD_BOTTOM = BOARD_TOP + BOARD_HEIGHT;
-const BOARD_CENTER_Y = BOARD_TOP + BOARD_HEIGHT / 2;
-
-const Paddle: React.FC<Props> = ({ position, gamePosition, onMove }) => {
-  const paddleX = useSharedValue(0);
-  const paddleY = useSharedValue(0);
-  
   const panGesture = Gesture.Pan()
-    .onUpdate(event => {
-        paddleX.value = clamp(
-        event.translationX,
-        -SCREEN_WIDTH/2,
-        SCREEN_WIDTH/2
-      );
-      if (position === 'bottom') {
-        // max and min boundery for screen and for player 1
-        paddleY.value = clamp(
-          event.translationY,
-          BOARD_CENTER_Y - gamePosition.y + 20,
-          PADDLE_HEIGHT / 2  + 50
-        );
-      } else {
-        // max and min boundery for screen and for player 1
-        paddleY.value = clamp(
-          event.translationY,
-          -BOARD_CENTER_Y +gamePosition.y + 150,
-           (PADDLE_HEIGHT / 2 + 200),
-        );
-      }
-      
-      if (onMove) runOnJS(onMove)(paddleX.value); // send coords to socket
+    .onStart(() => {
+      isDragging.value = true;
+      startX.value = gamePosition.x;
+      startY.value = gamePosition.y;
     })
-    .enabled(true); // only bottom paddle draggable
-    
+    .onUpdate(event => {
+      let targetX = startX.value + event.translationX;
+      let targetY = startY.value + event.translationY;
+
+      const minX = PADDLE_WIDTH / 2;
+      const maxX = screenWidth - PADDLE_WIDTH / 2;
+      targetX = Math.max(minX, Math.min(targetX, maxX));
+
+      if (position === 'bottom') {
+        const minY = screenHeight / 2 + PADDLE_HEIGHT / 2; //middle of screen
+        const maxY = screenHeight - PADDLE_HEIGHT / 2;
+        targetY = Math.max(minY, Math.min(targetY, maxY));
+      } else {
+
+        const minY = PADDLE_HEIGHT / 2 - PADDLE_HEIGHT / 2; 
+        const maxY = screenHeight / 2 + PADDLE_HEIGHT / 2;
+        targetY = Math.max(minY, Math.min(targetY, maxY));
+      }
+
+      if (onMove) {
+        runOnJS(onMove)(targetX, targetY);
+      }
+    })
+    .onEnd(() => {
+      isDragging.value = false;
+    })
+    .enabled(true);
+
   const animatedStyle = useAnimatedStyle(() => ({
-    transform: [
-      { translateX: paddleX.value },
-      { translateY: paddleY.value },
-      { rotate: position === 'bottom' ? '-50deg' : '180deg' },
-    ],
+    transform: [{ rotate: position === 'bottom' ? '0deg' : '180deg' }],
   }));
-  
+
   return (
     <GestureDetector gesture={panGesture}>
       <Animated.View
@@ -93,12 +90,13 @@ const Paddle: React.FC<Props> = ({ position, gamePosition, onMove }) => {
 const styles = StyleSheet.create({
   paddle: {
     position: 'absolute',
-    width: 100,
-    height: 130,
+    width: PADDLE_WIDTH,
+    height: PADDLE_HEIGHT,
   },
   image: {
     width: '100%',
     height: '100%',
+    backgroundColor: 'red',
   },
 });
 

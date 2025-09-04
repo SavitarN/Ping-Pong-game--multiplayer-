@@ -6,13 +6,16 @@ type Props = {
 };
 
 const Board: React.FC<Props> = ({ dimension }) => {
+  const { screenWidth, screenHeight } = dimension;
+  const tableWidth = screenWidth * 0.8;
+  const tableHeight = screenHeight * 0.75;
   return (
     <View
       style={[
         styles.board,
         {
-          width: dimension.screenWidth * 0.8,
-          height: dimension.screenHeight * 0.75,
+          width: tableWidth,
+          height: tableHeight,
         },
       ]}
     >
