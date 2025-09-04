@@ -19,6 +19,7 @@ import {
 let io;
 const rooms = {};
 const roomGames = {};
+const roomReady = {};
 
 export const initConnection = (server) => {
   io = new Server(server, {
@@ -55,6 +56,29 @@ export const initConnection = (server) => {
 
       // Notify both players
       io.to(roomId).emit("roomUpdated", { roomId, users });
+    });
+
+    //players ready//
+    socket.on("playerReady", ({ roomId, username }) => {
+      if (!roomReady[roomId]) roomReady[roomId] = [];
+
+      // Add player if not already marked as ready
+      if (!roomReady[roomId].includes(username)) {
+        roomReady[roomId].push(username);
+      }
+
+      // Notify both players that someone got ready
+      io.to(roomId).emit("readyUpdate", {
+        readyPlayers: roomReady[roomId],
+      });
+
+      // If both players are ready, start game
+      if (roomReady[roomId].length === 2) {
+        io.to(roomId).emit("bothReady");
+
+        // for next round
+        roomReady[roomId] = [];
+      }
     });
 
     //get screen dimensions
@@ -116,7 +140,22 @@ export const joinRoom = (roomId, user) => {
 
 export const leaveRoom = (socketId) => {
   for (const roomId in rooms) {
+    const userLeaving = rooms[roomId].find((u) => u.id === socketId);
+
+    // remove user from room
     rooms[roomId] = rooms[roomId].filter((u) => u.id !== socketId);
+
+    // also update ready list
+    if (userLeaving && roomReady[roomId]) {
+      roomReady[roomId] = roomReady[roomId].filter(
+        (username) => username !== userLeaving.username
+      );
+
+      // notify remaining player(s) about ready state change
+      io.to(roomId).emit("readyUpdate", {
+        readyPlayers: roomReady[roomId],
+      });
+    }
   }
 };
 

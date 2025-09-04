@@ -36,7 +36,7 @@ const GameJoinScreen: React.FC = () => {
     } else {
       //to join the romom
       console.log('Join Room pressed, roomId:', roomId);
-      socket.emit('joinRoom', { roomId });
+      socket.emit('joinRoom', { roomId, username });
     }
     setModalVisible(false);
     setRoomId('');

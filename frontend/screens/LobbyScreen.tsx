@@ -8,33 +8,53 @@ type Props = StackScreenProps<RootStackParamList, 'Lobby'>;
 
 const LobbyScreen: React.FC<Props> = ({ route, navigation }) => {
   const { roomId, username } = route.params;
-  const [users, setUsers] = useState<string[]>([username]);
-  const [ready, setReady] = useState(true);
+  const [users, setUsers] = useState<string[]>([]);
 
-  useEffect(() => {
-    socket.on('userJoined', (newUser: string) => {
-      setUsers(prev => {
-        if (!prev.includes(newUser)) return [...prev, newUser];
-        return prev;
-      });
-    });
+  const [readyPlayers, setReadyPlayers] = useState<string[]>([]);
 
-    socket.on('bothReady', () => {
-      setReady(true);
-    });
-
-    return () => {
-      socket.off('userJoined');
-      socket.off('bothReady');
-    };
-  }, []);
+  console.log(users);
 
   const handlePlay = () => {
     if (users.length === 2) {
       socket.emit('playerReady', { roomId, username });
-      navigation.navigate('Playing', { roomId, users });
     }
   };
+
+  const renderReadyBadge = (player: string | undefined) => {
+    if (!player) return null;
+
+    const isReady = readyPlayers.includes(player);
+    return isReady ? (
+      <View style={styles.readyBadge}>
+        <Text style={styles.readyText}>Ready</Text>
+      </View>
+    ) : null;
+  };
+
+  useEffect(() => {
+    socket.emit('joinRoom', { roomId, username });
+    socket.on('roomCreated', ({ users }) => {
+      setUsers(users.map(u => u.username));
+    });
+
+    // When anyone joins (both Player 1 and Player 2 will get this)
+    socket.on('roomUpdated', ({ users }) => {
+      setUsers(users.map(u => u.username));
+    });
+    socket.on('readyUpdate', ({ readyPlayers }) => {
+      setReadyPlayers(readyPlayers);
+    });
+
+    socket.on('bothReady', () => {
+      navigation.navigate('Playing', { roomId, users });
+    });
+    return () => {
+      socket.off('roomCreated');
+      socket.off('roomUpdated');
+      socket.off('readyUpdate');
+      socket.off('bothReady');
+    };
+  }, [roomId, username, navigation]);
 
   return (
     <View style={styles.container}>
@@ -54,9 +74,7 @@ const LobbyScreen: React.FC<Props> = ({ route, navigation }) => {
         <View style={styles.playerCard}>
           <Text style={styles.playerNumber}>Player 1</Text>
           <Text style={styles.playerName}>{users[0]}</Text>
-          <View style={styles.readyBadge}>
-            <Text style={styles.readyText}>Ready</Text>
-          </View>
+          {renderReadyBadge(users[0])}
         </View>
 
         <Text style={styles.vs}>VS</Text>
@@ -66,9 +84,7 @@ const LobbyScreen: React.FC<Props> = ({ route, navigation }) => {
           {users[1] ? (
             <>
               <Text style={styles.playerName}>{users[1]}</Text>
-              <View style={styles.readyBadge}>
-                <Text style={styles.readyText}>Ready</Text>
-              </View>
+              {renderReadyBadge(users[1])}
             </>
           ) : (
             <Text style={styles.waitingText}>Waiting for player...</Text>
@@ -162,12 +178,16 @@ const styles = StyleSheet.create({
     backgroundColor: '#27ae60',
     paddingHorizontal: 15,
     paddingVertical: 5,
-    borderRadius: 20,
+    borderRadius: 25,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   readyText: {
     color: '#ffffff',
     fontSize: 12,
     fontWeight: 'bold',
+    textAlign: 'center',
+    lineHeight: 18,
   },
   vs: {
     fontSize: 20,
