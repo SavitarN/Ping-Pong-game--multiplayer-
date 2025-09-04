@@ -9,6 +9,7 @@ import { socket } from '../socket';
 interface GameState {
   ball: { x: number; y: number };
   paddles: Array<{ x: number; y: number }>;
+  config? : any;
 }
 
 const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
@@ -37,25 +38,28 @@ const PlayingScreen: React.FC = () => {
     };
   }, []);
 
-  const handlePaddleMove = (translationX: number) => {
-    // const newX = gameState.paddles[1].x + translationX;
-    const newX = gameState.paddles[1].x;
+  const handlePaddleMove = (x: number, y: number) => {
     socket.emit('movePaddle', {
       player: 2,
-      x: newX,
-      y: gameState.paddles[1].y,
+      x: x,
+      y: y,
     });
   };
 
   return (
     <GestureHandlerRootView style={styles.container}>
-      <Board dimension={{ screenWidth, screenHeight }} />
-      <Ball gamePosition={gameState.ball} />
-      <Paddle position="top" gamePosition={gameState.paddles[0]} />
+      <Board dimension={{screenWidth, screenHeight}} />
+      <Ball gamePosition={gameState.ball}/>
+      <Paddle 
+        position="top" 
+        gamePosition={gameState.paddles[0]} 
+        dimension={{screenWidth, screenHeight}}
+      />
       <Paddle
         position="bottom"
         gamePosition={gameState.paddles[1]}
         onMove={handlePaddleMove}
+        dimension={{screenWidth, screenHeight}}
       />
     </GestureHandlerRootView>
   );
