@@ -42,12 +42,12 @@ const Paddle: React.FC<Props> = ({
       targetX = Math.max(minX, Math.min(targetX, maxX));
 
       if (position === 'bottom') {
-        const minY = screenHeight / 2 + PADDLE_HEIGHT / 2;
+        const minY = screenHeight / 2 ;
         const maxY = screenHeight - PADDLE_HEIGHT / 2;
         targetY = Math.max(minY, Math.min(targetY, maxY));
       } else {
         const minY = PADDLE_HEIGHT / 2;
-        const maxY = screenHeight / 2 - PADDLE_HEIGHT / 2;
+        const maxY = screenHeight / 2 + PADDLE_HEIGHT / 2;
         targetY = Math.max(minY, Math.min(targetY, maxY));
       }
 
