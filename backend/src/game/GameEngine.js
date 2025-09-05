@@ -1,9 +1,9 @@
 import Matter from "matter-js";
-const { Bodies,Events } = Matter;
+const { Bodies, Events } = Matter;
 
 const GAME_CONFIG = {
-  SCREEN_WIDTH: 400,
-  SCREEN_HEIGHT: 800,
+  WORLD_WIDTH: 400,
+  WORLD_HEIGHT: 800,
   TABLE_WIDTH: 300,
   TABLE_HEIGHT: 500,
   TABLE_X: 200,
@@ -71,7 +71,6 @@ function createGame() {
       label: "ball",
       velocity: { x: 0, y: 0 },
       isSleeping: true,
-      
     }
   );
 
@@ -146,7 +145,6 @@ function handlePaddleBallCollision(game, ball, paddle) {
     newVelY = direction * speed;
   }
 
-
   Matter.Body.setVelocity(ball, { x: newVelX, y: newVelY });
 
   console.log(
@@ -161,7 +159,7 @@ function setupBoundaryChecking(game) {
     const ball = game.ball;
     const config = game.config;
 
- //when ball goes out of bound
+    //when ball goes out of bound
     if (ball.position.y < -10 || ball.position.y > config.SCREEN_HEIGHT + 10) {
       resetBall(game);
     }
@@ -172,9 +170,11 @@ function setupBoundaryChecking(game) {
   });
 }
 
-function updateGameConfig(width, height, game) {
-  GAME_CONFIG.SCREEN_WIDTH = width;
-  GAME_CONFIG.SCREEN_HEIGHT = height;
+function updateGameConfig(screenWidth, screenHeight, game, playerId) {
+  if (!game.clientScreens) game.clientScreens = {};
+  game.clientScreens[playerId] = { screenWidth, screenHeight };
+
+  console.log(`store client screen for ${playerId}: ${screenWidth}x${screenHeight}`);
   GAME_CONFIG.TABLE_WIDTH = width * 0.75;
   GAME_CONFIG.TABLE_HEIGHT = height * 0.75;
   GAME_CONFIG.TABLE_X = width / 2;
@@ -206,10 +206,15 @@ function updateGameConfig(width, height, game) {
   }
 }
 
-function updatePaddlePosition(game, player, x, y) {
+function updatePaddlePosition(game, player, screenX, screenY, playerId) {
+  const screen = game.clientScreens?.[playerId];
+  if(!screen) return;
+
+  const worldX = (screenX / screen.screenWidth) * GAME_CONFIG.WORLD_WIDTH;
+  const worldY = (screenY / screen.screenHeight) * GAME_CONFIG.WORLD_HEIGHT;
   console.log(`Updating paddle ${player} to position (${x}, ${y})`);
   const paddle = player === 1 ? game.paddle1 : game.paddle2;
-  Matter.Body.setPosition(paddle, { x, y });
+  Matter.Body.setPosition(paddle, { x: worldX, y : worldY});
 }
 
 function updateGame(game) {
@@ -231,7 +236,12 @@ function getGameState(game) {
       width: game.config.TABLE_WIDTH,
       height: game.config.TABLE_HEIGHT,
     },
-    config: game.config,
+    config:{
+      WORLD_WIDTH: game.config.WORLD_WIDTH,
+      WORLD_HEIGHT: game.config.WORLD_HEIGHT,
+      PADDLE_SIZE: game.config.PADDLE_SIZE,
+      BALL_SIZE: game.config.BALL_SIZE,
+    },
   };
 }
 

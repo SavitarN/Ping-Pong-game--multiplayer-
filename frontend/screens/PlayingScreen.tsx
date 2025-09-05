@@ -10,20 +10,26 @@ import { useAppContext } from '../context/AppContext';
 interface GameState {
   ball: { x: number; y: number };
   paddles: Array<{ x: number; y: number }>;
-  config? : any;
+  config?: {
+    WORLD_WIDTH: number;
+    WORLD_HEIGHT: number;
+    PADDLE_SIZE: { width: number; height: number };
+    BALL_SIZE: { radius: number };
+  };
 }
 
 const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
 
 const PlayingScreen: React.FC = () => {
-  const {userRoomId} = useAppContext();
-  const [gameState, setGameState] = useState<GameState>({
-    ball: { x: screenWidth / 2, y: screenHeight / 2 },
-    paddles: [
-      { x: screenWidth / 2, y: screenHeight * 0.1875 },
-      { x: screenWidth / 2, y: screenHeight * 0.8125 },
-    ],
-  });
+  const { userRoomId } = useAppContext();
+  const [gameState, setGameState] = useState<GameState | null>(null);
+
+  const scaleX = gameState?.config
+    ? screenWidth / gameState.config.WORLD_WIDTH
+    : 1;
+  const scaleY = gameState?.config
+    ? screenHeight / gameState.config.WORLD_HEIGHT
+    : 1;
 
   useEffect(() => {
     if (!userRoomId) return;
@@ -42,31 +48,47 @@ const PlayingScreen: React.FC = () => {
     };
   }, []);
 
-  const handlePaddleMove = (x: number, y: number) => {
-    if(!userRoomId) return;
+  const handlePaddleMove = (screenX: number, screenY: number) => {
+    if (!userRoomId || !gameState) return;
+
+    const worldX = screenX / scaleX;
+    const worldY = screenY / scaleY;
 
     socket.emit('movePaddle', {
       roomId: userRoomId,
       player: 2,
-      x: x,
-      y: y,
+      x: worldX,
+      y: worldY,
     });
   };
 
+  if (!gameState) {
+    return <View style={styles.container} />;
+  }
+
   return (
     <GestureHandlerRootView style={styles.container}>
-      <Board dimension={{screenWidth, screenHeight}} />
-      <Ball gamePosition={gameState.ball}/>
-      <Paddle 
-        position="top" 
-        gamePosition={gameState.paddles[0]} 
-        dimension={{screenWidth, screenHeight}}
+      <Board dimension={{ screenWidth, screenHeight }} />
+      <Ball  gamePosition={{
+          x: gameState.ball.x * scaleX,
+          y: gameState.ball.y * scaleY,
+        }} />
+      <Paddle
+        position="top"
+        gamePosition={{
+          x: gameState.paddles[0].x * scaleX,
+          y: gameState.paddles[0].y * scaleY,
+        }}
+        dimension={{ screenWidth, screenHeight }}
       />
       <Paddle
         position="bottom"
-        gamePosition={gameState.paddles[1]}
+        gamePosition={{
+          x: gameState.paddles[1].x * scaleX,
+          y: gameState.paddles[1].y * scaleY,
+        }}
         onMove={handlePaddleMove}
-        dimension={{screenWidth, screenHeight}}
+        dimension={{ screenWidth, screenHeight }}
       />
     </GestureHandlerRootView>
   );
