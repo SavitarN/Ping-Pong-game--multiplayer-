@@ -11,8 +11,8 @@ const GAME_CONFIG = {
   NET_Y: 400,
   PLAYER_1_ZONE: { minY: 0, maxY: 400, minX: 0, maxX: 400 },
   PLAYER_2_ZONE: { minY: 400, maxY: 800, minX: 0, maxX: 400 },
-  PADDLE_1_START: { x: 0, y: 0 },
-  PADDLE_2_START: { x: 0, y: 0 },
+  PADDLE_1_START: { x: 200, y: 150 },
+  PADDLE_2_START: { x: 200, y: 650 },
   BALL_START: { x: 200, y: 400 },
   PADDLE_SIZE: { width: 100, height: 130 },
   BALL_SIZE: { radius: 10 },
@@ -160,11 +160,11 @@ function setupBoundaryChecking(game) {
     const config = game.config;
 
     //when ball goes out of bound
-    if (ball.position.y < -10 || ball.position.y > config.SCREEN_HEIGHT + 10) {
+    if (ball.position.y < -10 || ball.position.y > config.WORLD_HEIGHT + 10) {
       resetBall(game);
     }
 
-    if (ball.position.x < -10 || ball.position.x > config.SCREEN_WIDTH + 10) {
+    if (ball.position.x < -10 || ball.position.x > config.WORLD_WIDTH + 10) {
       resetBall(game);
     }
   });
@@ -175,29 +175,29 @@ function updateGameConfig(screenWidth, screenHeight, game, playerId) {
   game.clientScreens[playerId] = { screenWidth, screenHeight };
 
   console.log(`store client screen for ${playerId}: ${screenWidth}x${screenHeight}`);
-  GAME_CONFIG.TABLE_WIDTH = width * 0.75;
-  GAME_CONFIG.TABLE_HEIGHT = height * 0.75;
-  GAME_CONFIG.TABLE_X = width / 2;
-  GAME_CONFIG.TABLE_Y = height / 2;
-  GAME_CONFIG.NET_Y = height / 2;
-  GAME_CONFIG.PLAYER_1_ZONE = {
-    minY: 0,
-    maxY: height / 2,
-    minX: 0,
-    maxX: width,
-  };
-  GAME_CONFIG.PLAYER_2_ZONE = {
-    minY: height / 2,
-    maxY: height,
-    minX: 0,
-    maxX: width,
-  };
-  GAME_CONFIG.PADDLE_1_START = { x: width / 2, y: height * 0.1875 };
-  GAME_CONFIG.PADDLE_2_START = { x: width / 2, y: height * 0.8125 };
-  GAME_CONFIG.BALL_START = {
-    x: width / 2,
-    y: height / 2,
-  };
+  // GAME_CONFIG.TABLE_WIDTH = width * 0.75;
+  // GAME_CONFIG.TABLE_HEIGHT = height * 0.75;
+  // GAME_CONFIG.TABLE_X = width / 2;
+  // GAME_CONFIG.TABLE_Y = height / 2;
+  // GAME_CONFIG.NET_Y = height / 2;
+  // GAME_CONFIG.PLAYER_1_ZONE = {
+  //   minY: 0,
+  //   maxY: height / 2,
+  //   minX: 0,
+  //   maxX: width,
+  // };
+  // GAME_CONFIG.PLAYER_2_ZONE = {
+  //   minY: height / 2,
+  //   maxY: height,
+  //   minX: 0,
+  //   maxX: width,
+  // };
+  // GAME_CONFIG.PADDLE_1_START = { x: width / 2, y: height * 0.1875 };
+  // GAME_CONFIG.PADDLE_2_START = { x: width / 2, y: height * 0.8125 };
+  // GAME_CONFIG.BALL_START = {
+  //   x: width / 2,
+  //   y: height / 2,
+  // };
 
   if (game) {
     Matter.Body.setPosition(game.paddle1, GAME_CONFIG.PADDLE_1_START);
@@ -212,7 +212,7 @@ function updatePaddlePosition(game, player, screenX, screenY, playerId) {
 
   const worldX = (screenX / screen.screenWidth) * GAME_CONFIG.WORLD_WIDTH;
   const worldY = (screenY / screen.screenHeight) * GAME_CONFIG.WORLD_HEIGHT;
-  console.log(`Updating paddle ${player} to position (${x}, ${y})`);
+  console.log(`Updating paddle ${player} to position (${worldX}, ${worldY})`);
   const paddle = player === 1 ? game.paddle1 : game.paddle2;
   Matter.Body.setPosition(paddle, { x: worldX, y : worldY});
 }
