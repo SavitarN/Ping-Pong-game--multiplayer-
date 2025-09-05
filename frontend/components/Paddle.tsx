@@ -3,7 +3,6 @@ import { StyleSheet, Image } from 'react-native';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
-  withTiming,
   runOnJS,
 } from 'react-native-reanimated';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
@@ -25,15 +24,12 @@ const Paddle: React.FC<Props> = ({
   dimension,
 }) => {
   const { screenWidth, screenHeight } = dimension;
-  const isDragging = useSharedValue(false);
 
-  // starting position when dragging begins
   const startX = useSharedValue(gamePosition.x);
   const startY = useSharedValue(gamePosition.y);
 
   const panGesture = Gesture.Pan()
     .onStart(() => {
-      isDragging.value = true;
       startX.value = gamePosition.x;
       startY.value = gamePosition.y;
     })
@@ -46,24 +42,19 @@ const Paddle: React.FC<Props> = ({
       targetX = Math.max(minX, Math.min(targetX, maxX));
 
       if (position === 'bottom') {
-        const minY = screenHeight / 2 + PADDLE_HEIGHT / 2; //middle of screen
+        const minY = screenHeight / 2 + PADDLE_HEIGHT / 2;
         const maxY = screenHeight - PADDLE_HEIGHT / 2;
         targetY = Math.max(minY, Math.min(targetY, maxY));
       } else {
-
-        const minY = PADDLE_HEIGHT / 2; 
-        const maxY = screenHeight / 2 + PADDLE_HEIGHT / 2;
+        const minY = PADDLE_HEIGHT / 2;
+        const maxY = screenHeight / 2 - PADDLE_HEIGHT / 2;
         targetY = Math.max(minY, Math.min(targetY, maxY));
       }
 
       if (onMove) {
-        runOnJS(onMove)(targetX, targetY);
+        runOnJS(onMove)(targetX, targetY); // still in screen coords
       }
-    })
-    .onEnd(() => {
-      isDragging.value = false;
-    })
-    .enabled(true);
+    });
 
   const animatedStyle = useAnimatedStyle(() => ({
     transform: [{ rotate: position === 'bottom' ? '0deg' : '180deg' }],
@@ -96,7 +87,6 @@ const styles = StyleSheet.create({
   image: {
     width: '100%',
     height: '100%',
-    backgroundColor: 'red',
   },
 });
 
