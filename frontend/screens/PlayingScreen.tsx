@@ -34,16 +34,35 @@ const PlayingScreen: React.FC = () => {
     });
 
     socket.on('gameState', (state: GameState) => {
-      setGameState(state);
+      setGameState(prev => ({
+        ...prev,
+        ball: state.ball,
+        config: state.config ?? prev.config,
+      }));
+    });
+
+    socket.on('opponentPaddleMove', ({ x, y }) => {
+      setGameState(prev => {
+        const paddles = [...prev.paddles];
+        paddles[0] = { x, y };
+        return { ...prev, paddles };
+      });
     });
 
     return () => {
       socket.off('gameState');
+      socket.off('opponentPaddleMove');
     };
-  }, []);
+  }, [userRoomId]);
 
   const handlePaddleMove = (x: number, y: number) => {
-    if(!userRoomId) return;
+    if (!userRoomId) return;
+
+    setGameState(prev => {
+      const paddles = [...prev.paddles];
+      paddles[1] = { x, y };
+      return { ...prev, paddles };
+    });
 
     socket.emit('movePaddle', {
       roomId: userRoomId,
