@@ -11,7 +11,7 @@ import LobbyScreen from './screens/LobbyScreen';
 import { AppProvider } from './context/AppContext';
 export type RootStackParamList = {
   GameJoin: undefined;
-  Lobby: { roomId: string; username: string };
+  Lobby: { roomId: string; username: string; isCreator: boolean };
   Playing: { roomId: string; users: string[] };
 };
 

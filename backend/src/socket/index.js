@@ -55,7 +55,7 @@ export const initConnection = (server) => {
       if (!roomGames[roomId]) roomGames[roomId] = createGame();
 
       // Notify both players
-      io.to(roomId).emit("roomUpdated", { roomId, users });
+      io.to(roomId).emit("roomUpdate", { roomId, users });
     });
 
     //players ready//
@@ -81,6 +81,11 @@ export const initConnection = (server) => {
       }
     });
 
+    // Send current room users to the client
+    socket.on("getRoomUsers", ({ roomId }) => {
+      const users = getRoomUsers(roomId); // returns array of user objects
+      socket.emit("roomUpdate", { roomId, users }); // emit current users to the requesting client
+    });
     //get screen dimensions
     socket.on("screenDimensions", ({ roomId, width, height }) => {
       const game = roomGames[roomId];
@@ -155,6 +160,7 @@ export const leaveRoom = (socketId) => {
       io.to(roomId).emit("readyUpdate", {
         readyPlayers: roomReady[roomId],
       });
+      io.to(roomId).emit("playerLeft", { username: userLeaving.username });
     }
   }
 };

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, StyleSheet, Dimensions } from 'react-native';
+import { View, StyleSheet, Dimensions, Alert } from 'react-native';
 import Board from '../components/Board';
 import Paddle from '../components/Paddle';
 import Ball from '../components/Ball';
@@ -10,13 +10,13 @@ import { useAppContext } from '../context/AppContext';
 interface GameState {
   ball: { x: number; y: number };
   paddles: Array<{ x: number; y: number }>;
-  config? : any;
+  config?: any;
 }
 
 const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
 
 const PlayingScreen: React.FC = () => {
-  const {userRoomId} = useAppContext();
+  const { userRoomId } = useAppContext();
   const [gameState, setGameState] = useState<GameState>({
     ball: { x: screenWidth / 2, y: screenHeight / 2 },
     paddles: [
@@ -36,14 +36,13 @@ const PlayingScreen: React.FC = () => {
     socket.on('gameState', (state: GameState) => {
       setGameState(state);
     });
-
     return () => {
       socket.off('gameState');
     };
   }, []);
 
   const handlePaddleMove = (x: number, y: number) => {
-    if(!userRoomId) return;
+    if (!userRoomId) return;
 
     socket.emit('movePaddle', {
       roomId: userRoomId,
@@ -55,18 +54,18 @@ const PlayingScreen: React.FC = () => {
 
   return (
     <GestureHandlerRootView style={styles.container}>
-      <Board dimension={{screenWidth, screenHeight}} />
-      <Ball gamePosition={gameState.ball}/>
-      <Paddle 
-        position="top" 
-        gamePosition={gameState.paddles[0]} 
-        dimension={{screenWidth, screenHeight}}
+      <Board dimension={{ screenWidth, screenHeight }} />
+      <Ball gamePosition={gameState.ball} />
+      <Paddle
+        position="top"
+        gamePosition={gameState.paddles[0]}
+        dimension={{ screenWidth, screenHeight }}
       />
       <Paddle
         position="bottom"
         gamePosition={gameState.paddles[1]}
         onMove={handlePaddleMove}
-        dimension={{screenWidth, screenHeight}}
+        dimension={{ screenWidth, screenHeight }}
       />
     </GestureHandlerRootView>
   );

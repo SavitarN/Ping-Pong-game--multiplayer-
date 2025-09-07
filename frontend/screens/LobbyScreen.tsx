@@ -8,8 +8,8 @@ import { useAppContext } from '../context/AppContext';
 type Props = StackScreenProps<RootStackParamList, 'Lobby'>;
 
 const LobbyScreen: React.FC<Props> = ({ route, navigation }) => {
-  const { roomId, username } = route.params;
-
+  const { roomId, username, isCreator } = route.params;
+  console.log('username from param', username);
   const [users, setUsers] = useState<string[]>([]);
 
   // context
@@ -38,15 +38,20 @@ const LobbyScreen: React.FC<Props> = ({ route, navigation }) => {
   useEffect(() => {
     setUsername(username);
     setUserRoomId(roomId);
-    socket.emit('joinRoom', { roomId, username });
-    socket.on('roomCreated', ({ users }) => {
-      setUsers(users.map(u => u.username));
+
+    // Emit join if not creator
+    if (!isCreator) {
+      socket.emit('joinRoom', { roomId, username });
+    }
+
+    // Always request current users (so joining phone sees everyone)
+    socket.emit('getRoomUsers', { roomId });
+
+    // Listen for updates
+    socket.on('roomUpdate', ({ users }) => {
+      setUsers(users.map((u: any) => u.username));
     });
 
-    // When anyone joins (both Player 1 and Player 2 will get this)
-    socket.on('roomUpdated', ({ users }) => {
-      setUsers(users.map(u => u.username));
-    });
     socket.on('readyUpdate', ({ readyPlayers }) => {
       setReadyPlayers(readyPlayers);
     });
@@ -54,14 +59,13 @@ const LobbyScreen: React.FC<Props> = ({ route, navigation }) => {
     socket.on('bothReady', () => {
       navigation.navigate('Playing', { roomId, users });
     });
+
     return () => {
-      socket.off('roomCreated');
-      socket.off('roomUpdated');
+      socket.off('roomUpdate');
       socket.off('readyUpdate');
       socket.off('bothReady');
     };
-  }, [roomId, username, navigation, setUsername, setUserRoomId]);
-
+  }, []);
   return (
     <View style={styles.container}>
       {/* Header */}

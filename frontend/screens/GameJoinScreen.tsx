@@ -21,37 +21,63 @@ const GameJoinScreen: React.FC = () => {
   const [isCreating, setIsCreating] = useState(false);
   const [roomId, setRoomId] = useState('');
   const [username, setUsername] = useState('');
+  const [error, setError] = useState('');
 
   const openModal = (create: boolean) => {
     setIsCreating(create);
     setModalVisible(true);
   };
 
+  const validateForm = () => {
+    if (!username.trim()) return 'Username is Required';
+    if (username.length < 3) return 'Username must be at least 3 characters';
+    if (!roomId.trim()) return 'Room ID is required';
+    if (/\s/.test(roomId)) return 'Room ID cannot contain spaces';
+    return '';
+  };
   const handleConfirm = () => {
+    console.log('pressed');
+    const validationError = validateForm();
     console.log('socket', socket);
+    if (validationError) {
+      setError(validationError);
+      return;
+    }
     if (isCreating) {
       console.log('Create Room pressed');
       // emit event to server with username
       socket.emit('createRoom', { roomId, username });
+      socket.once('roomCreated', ({ roomId: createRoomId, users }) => {
+        navigation.navigate('Lobby', {
+          roomId: createRoomId,
+          username,
+          isCreator: true,
+        });
+        setRoomId('');
+        setUsername('');
+        setError('');
+        setModalVisible(false);
+      });
     } else {
       //to join the romom
       console.log('Join Room pressed, roomId:', roomId);
+      console.log('Join Room Pressed username', username);
       socket.emit('joinRoom', { roomId, username });
+
+      socket.once('roomUpdate', ({ users }) => {
+        const joined = users.some((u: any) => u.username === username);
+        if (joined) {
+          navigation.navigate('Lobby', { roomId, username, isCreator: false });
+          setRoomId('');
+          setUsername('');
+          setError('');
+          setModalVisible(false);
+        } else {
+          setError('Failed to join room. Please check the Room ID.');
+        }
+      });
     }
-    setModalVisible(false);
-    setRoomId('');
-    navigation.navigate('Lobby', { roomId, username });
   };
-
-  useEffect(() => {
-    socket.on('roomCreated', ({ roomId, users }) => {
-      navigation.navigate('Lobby', { roomId, username });
-    });
-
-    return () => {
-      socket.off('roomCreated');
-    };
-  }, []);
 
   return (
     <View style={styles.container}>
@@ -71,7 +97,9 @@ const GameJoinScreen: React.FC = () => {
             <Text style={styles.modalTitle}>
               {isCreating ? 'Create Room' : 'Join Room'}
             </Text>
-
+            {error ? (
+              <Text style={{ color: 'red', marginBottom: 10 }}>{error}</Text>
+            ) : null}
             <View style={{ width: '100%' }}>
               {isCreating && (
                 <>
@@ -79,14 +107,20 @@ const GameJoinScreen: React.FC = () => {
                     placeholder="Enter username"
                     placeholderTextColor="#999"
                     value={username}
-                    onChangeText={setUsername}
+                    onChangeText={text => {
+                      setUsername(text);
+                      setError('');
+                    }}
                     style={styles.input}
                   />
                   <TextInput
                     placeholder="Enter Room ID"
                     placeholderTextColor="#999"
                     value={roomId}
-                    onChangeText={setRoomId}
+                    onChangeText={id => {
+                      setRoomId(id);
+                      setError('');
+                    }}
                     style={styles.input}
                   />
                 </>
@@ -97,14 +131,20 @@ const GameJoinScreen: React.FC = () => {
                     placeholder="Enter Room ID"
                     placeholderTextColor="#999"
                     value={roomId}
-                    onChangeText={setRoomId}
+                    onChangeText={id => {
+                      setRoomId(id);
+                      setError('');
+                    }}
                     style={styles.input}
                   />
                   <TextInput
                     placeholder="Enter username"
                     placeholderTextColor="#999"
                     value={username}
-                    onChangeText={setUsername}
+                    onChangeText={text => {
+                      setUsername(text);
+                      setError('');
+                    }}
                     style={styles.input}
                   />
                 </>
