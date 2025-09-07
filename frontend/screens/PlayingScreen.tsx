@@ -6,15 +6,12 @@ import Ball from '../components/Ball';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { socket } from '../socket';
 import { useAppContext } from '../context/AppContext';
-
 interface GameState {
   ball: { x: number; y: number };
   paddles: Array<{ x: number; y: number }>;
   config? : any;
 }
-
 const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
-
 const PlayingScreen: React.FC = () => {
   const {userRoomId} = useAppContext();
   const [gameState, setGameState] = useState<GameState>({
@@ -24,7 +21,6 @@ const PlayingScreen: React.FC = () => {
       { x: screenWidth / 2, y: screenHeight * 0.8125 },
     ],
   });
-
   useEffect(() => {
     if (!userRoomId) return;
     socket.emit('screenDimensions', {
@@ -32,19 +28,32 @@ const PlayingScreen: React.FC = () => {
       width: screenWidth,
       height: screenHeight,
     });
-
     socket.on('gameState', (state: GameState) => {
-      setGameState(state);
+      setGameState(prev => ({
+        ...prev,
+        ball: state.ball,
+        config: state.config ?? prev.config,
+      }));
     });
-
+    socket.on('opponentPaddleMove', ({ x, y }) => {
+      setGameState(prev => {
+        const paddles = [...prev.paddles];
+        paddles[0] = { x, y };
+        return { ...prev, paddles };
+      });
+    });
     return () => {
       socket.off('gameState');
+      socket.off('opponentPaddleMove');
     };
-  }, []);
-
+  }, [userRoomId]);
   const handlePaddleMove = (x: number, y: number) => {
-    if(!userRoomId) return;
-
+    if (!userRoomId) return;
+    setGameState(prev => {
+      const paddles = [...prev.paddles];
+      paddles[1] = { x, y };
+      return { ...prev, paddles };
+    });
     socket.emit('movePaddle', {
       roomId: userRoomId,
       player: 2,
@@ -52,7 +61,6 @@ const PlayingScreen: React.FC = () => {
       y: y,
     });
   };
-
   return (
     <GestureHandlerRootView style={styles.container}>
       <Board dimension={{screenWidth, screenHeight}} />
@@ -71,7 +79,6 @@ const PlayingScreen: React.FC = () => {
     </GestureHandlerRootView>
   );
 };
-
 const styles = StyleSheet.create({
   container: {
     flex: 1,
@@ -80,5 +87,4 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
 });
-
 export default PlayingScreen;
