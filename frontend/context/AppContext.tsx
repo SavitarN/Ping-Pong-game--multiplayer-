@@ -5,6 +5,8 @@ type AppContextType = {
   setUsername: (name: string) => void;
   userRoomId: string;
   setUserRoomId: (id: string) => void;
+  playerNumber: number | null;
+  setPlayerNumber: (num: number) => void;
 };
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -14,10 +16,18 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({
 }) => {
   const [username, setUsername] = useState('');
   const [userRoomId, setUserRoomId] = useState('');
+  const [playerNumber, setPlayerNumber] = useState<number | null>(null);
 
   return (
     <AppContext.Provider
-      value={{ username, setUsername, userRoomId, setUserRoomId }}
+      value={{
+        username,
+        setUsername,
+        userRoomId,
+        setUserRoomId,
+        playerNumber,
+        setPlayerNumber,
+      }}
     >
       {children}
     </AppContext.Provider>

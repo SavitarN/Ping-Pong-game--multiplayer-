@@ -13,7 +13,7 @@ const LobbyScreen: React.FC<Props> = ({ route, navigation }) => {
   const [users, setUsers] = useState<string[]>([]);
 
   // context
-  const { setUsername, setUserRoomId, userRoomId } = useAppContext();
+  const { setUsername, setUserRoomId, userRoomId, setPlayerNumber} = useAppContext();
 
   const [readyPlayers, setReadyPlayers] = useState<string[]>([]);
 
@@ -45,10 +45,14 @@ const LobbyScreen: React.FC<Props> = ({ route, navigation }) => {
 
     // When anyone joins (both Player 1 and Player 2 will get this)
     socket.on('roomUpdated', ({ users }) => {
-      setUsers(users.map(u => u.username));
-    });
-    socket.on('readyUpdate', ({ readyPlayers }) => {
-      setReadyPlayers(readyPlayers);
+      const usernames = users.map(u => u.username);
+      setUsers(usernames);
+
+      if (usernames[0] === username) {
+        setPlayerNumber(1);
+      } else {
+        setPlayerNumber(2);
+      }
     });
 
     socket.on('bothReady', () => {

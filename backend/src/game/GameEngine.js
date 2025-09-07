@@ -1,5 +1,5 @@
 import Matter from "matter-js";
-const { Bodies,Events } = Matter;
+const { Bodies, Events } = Matter;
 
 const GAME_CONFIG = {
   SCREEN_WIDTH: 400,
@@ -71,7 +71,6 @@ function createGame() {
       label: "ball",
       velocity: { x: 0, y: 0 },
       isSleeping: true,
-      
     }
   );
 
@@ -88,6 +87,10 @@ function createGame() {
     config: GAME_CONFIG,
     lastPaddleHit: null,
     gameStarted: false,
+    player1Score: 0,
+    player2Score: 0,
+    gameOver: false,
+    winner: null,
   };
 
   setupCollisionHandling(game);
@@ -135,7 +138,7 @@ function handlePaddleBallCollision(game, ball, paddle) {
   const relativeIntersectX =
     (paddle.position.x - ball.position.x) / (GAME_CONFIG.PADDLE_SIZE.width / 2);
 
-  const bounceAngle = (relativeIntersectX * Math.PI) / 5; // max bounce angle
+  const bounceAngle = (relativeIntersectX * Math.PI) / 6; // max bounce angle
 
   const direction = paddle.label === "paddle1" ? 1 : -1;
   const speed = 10;
@@ -145,7 +148,6 @@ function handlePaddleBallCollision(game, ball, paddle) {
   if (ball.speed < 1) {
     newVelY = direction * speed;
   }
-
 
   Matter.Body.setVelocity(ball, { x: newVelX, y: newVelY });
 
@@ -158,18 +160,56 @@ function handlePaddleBallCollision(game, ball, paddle) {
 
 function setupBoundaryChecking(game) {
   Events.on(game.engine, "afterUpdate", () => {
+    if (game.gameOver) return;
     const ball = game.ball;
     const config = game.config;
 
- //when ball goes out of bound
-    if (ball.position.y < -10 || ball.position.y > config.SCREEN_HEIGHT + 10) {
-      resetBall(game);
+    if (ball.position.y < -10) {
+      game.player2Score++;
+      handleScore(game, 2);
     }
 
+    // if ball goes past bottom,  Player 1 scores
+    if (ball.position.y > config.SCREEN_HEIGHT + 10) {
+      game.player1Score++;
+      handleScore(game, 1);
+    }
+
+    // if ball goes out of X bounds
     if (ball.position.x < -10 || ball.position.x > config.SCREEN_WIDTH + 10) {
-      resetBall(game);
+      // award to opposite of last hitter if known
+      if (game.lastPaddleHit === "paddle1") {
+        game.player1Score++;
+        handleScore(game, 1);
+      } else {
+        game.player2Score++;
+        handleScore(game, 2);
+      }
     }
   });
+}
+
+function handleScore(game, scoringPlayer) {
+  console.log(
+    `Player ${scoringPlayer} scored! Score: P1=${game.player1Score}, P2=${game.player2Score}`
+  );
+
+  if (game.player1Score >= 10 || game.player2Score >= 10) {
+    console.log(`Player ${scoringPlayer} wins the game!`);
+    game.winner = scoringPlayer;
+    game.gameOver = true;
+    return;
+  }
+
+  resetBall(game);
+}
+
+function resetGame(game) {
+  game.player1Score = 0;
+  game.player2Score = 0;
+  game.winner = null;
+  game.gameOver = false;
+  resetBall(game);
 }
 
 function updateGameConfig(width, height, game) {
@@ -237,6 +277,7 @@ function getGameState(game) {
 
 function resetBall(game) {
   const config = game.config;
+  
   Matter.Body.setPosition(game.ball, config.BALL_START);
 
   // ball starts stationary
@@ -262,4 +303,5 @@ export {
   updatePaddlePosition,
   updateGameConfig,
   resetBall,
+  resetGame,
 };

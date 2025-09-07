@@ -26,10 +26,6 @@ const styles = StyleSheet.create({
     height: 20,
     borderRadius: 10,
     backgroundColor: 'white',
-    // top: '50%',
-    // left: '50%',
-    // marginTop: -10,
-    // marginLeft: -10,
   },
 });
 
