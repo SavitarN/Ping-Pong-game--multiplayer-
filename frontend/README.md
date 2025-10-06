@@ -28,3 +28,10 @@ A **real-time multiplayer Ping Pong game** built with **React Native**, **TypeSc
 | UI                      | Custom Canvas-like rendering using React Native components |
 
 ---
+
+### Clone the repository
+
+```bash
+git clone https://github.com/SavitarN/Ping-Pong-game--multiplayer-.git
+cd pingpong-game
+```
